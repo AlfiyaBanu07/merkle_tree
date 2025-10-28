@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Merkle Tree Virtual Lab</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+</head>
+
+<body>
+  <header>
+    <h1>Merkle Tree Virtual Lab</h1>
+    <nav>
+      <button>Aim</button>
+      <button>Theory</button>
+      <button>Procedure</button>
+      <button>Code</button>
+      <button>Simulation</button>
+      <button>Conclusion</button>
+      <button>References</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- AIM -->
+    <section id="aim" class="content-section active">
+      <h2>Aim</h2>
+      <div class="card">
+        <ul>
+          <li>Understand Merkle Trees in blockchain data verification.</li>
+          <li>Learn how hashing ensures integrity and non-repudiation.</li>
+          <li>Design and visualize Merkle Tree structures.</li>
+          <li>Implement proof generation and verification.</li>
+          <li>Simulate data tampering and observe verification failures.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- THEORY -->
+    <section id="theory" class="content-section">
+      <h2>Theory</h2>
+      <div class="card">
+        <p>The <b>Merkle Tree</b> is a binary hash tree structure used to verify data integrity efficiently. Each leaf node contains a hash of a data block, and each non-leaf node contains a hash of its child nodes. The final hash at the root is known as the <b>Merkle Root</b>, representing all underlying data blocks.</p>
+        <p>Merkle Trees are used in blockchain, Git, and peer-to-peer networks to quickly verify if a particular data block is part of a dataset. They reduce computational overhead by summarizing all data into a single root hash.</p>
+      </div>
+    </section>
+
+    <!-- PROCEDURE -->
+    <section id="procedure" class="content-section">
+      <h2>Procedure</h2>
+      <div class="card two-column">
+        <div class="steps">
+          <ol>
+            <li>Input the dataset (e.g., A B C D).</li>
+            <li>Compute SHA-256 hash for each block.</li>
+            <li>Pair hashes and re-hash recursively until root.</li>
+            <li>Display the hierarchical Merkle Tree.</li>
+            <li>Generate proof path for a chosen leaf.</li>
+            <li>Verify the proof by recomputing and matching the root.</li>
+          </ol>
+        </div>
+        <div class="explanation">
+          <p>Each step ensures data integrity validation. Proofs allow verification of a leaf without needing the full dataset.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CODE -->
+    <section id="code" class="content-section">
+      <h2>Code</h2>
+      <div class="card code-split">
+        <div class="code-half">
+<pre><code># tree.py
+import hashlib
+from typing import List, Dict, Tuple
+
+def sha256(x: str) -> str:
+    return hashlib.sha256(x.encode()).hexdigest()
+
+def build_merkle_tree(leaves: List[str]) -> List[List[str]]:
+    if not leaves: return [[]]
+    level = [sha256(l) for l in leaves]
+    tree = [level]
+    while len(level) > 1:
+        new_level = []
+        for i in range(0, len(level), 2):
+            left = level[i]
+            right = level[i+1] if i+1 < len(level) else left
+            new_level.append(sha256(left + right))
+        level = new_level
+        tree.append(level)
+    return tree
+
+def get_proof(leaves: List[str], index: int) -> Tuple[List[Dict], str]:
+    tree = build_merkle_tree(leaves)
+    proof = []
+    idx = index
+    for lvl in range(len(tree)-1):
+        layer = tree[lvl]
+        if idx % 2 == 0:
+            sibling_index = idx+1 if idx+1 < len(layer) else idx
+            position = 'right'
+        else:
+            sibling_index = idx-1
+            position = 'left'
+        proof.append({'position': position, 'hash': layer[sibling_index]})
+        idx //= 2
+    root = tree[-1][0]
+    return proof, root
+
+def verify_proof(leaf: str, proof: List[Dict], root: str) -> bool:
+    computed = sha256(leaf)
+    for p in proof:
+        if p['position'] == 'left':
+            computed = sha256(p['hash'] + computed)
+        else:
+            computed = sha256(computed + p['hash'])
+    return computed == root
+</code></pre>
+        </div>
+        <div class="explain-half">
+          <ul>
+            <li>Build the tree bottom-up using SHA-256 hashes.</li>
+            <li>Generate proof for a leaf by collecting sibling hashes.</li>
+            <li>Verify proof by recomputing root from leaf + proof.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIMULATION -->
+    <section id="simulation" class="content-section">
+      <h2>Simulation</h2>
+      <div class="card simulation-box">
+        <label>Enter leaf values (space separated):</label>
+        <input type="text" id="leavesInput" placeholder="e.g. A B C D">
+        <button id="buildBtn">Build Tree</button>
+        <div id="output"></div>
+      </div>
+    </section>
+
+    <!-- CONCLUSION -->
+    <section id="conclusion" class="content-section">
+      <h2>Conclusion</h2>
+      <div class="card">
+        <p>Merkle Trees allow efficient and tamper-proof verification. This lab demonstrates cryptographic security and lightweight inclusion proofs for blockchain applications.</p>
+      </div>
+    </section>
+
+    <!-- REFERENCES -->
+    <section id="references" class="content-section">
+      <h2>References</h2>
+      <div class="card">
+        <ul>
+          <li>Ralph Merkle, "Protocols for Public Key Cryptosystems," 1980.</li>
+          <li>Satoshi Nakamoto, "Bitcoin: A Peer-to-Peer Electronic Cash System," 2008.</li>
+          <li><a href="https://en.wikipedia.org/wiki/Merkle_tree">Wikipedia - Merkle Tree</a></li>
+          <li><a href="https://www.geeksforgeeks.org/introduction-to-merkle-tree/">GeeksforGeeks - Merkle Tree</a></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Developed by Team 22 – Merkle Tree Construction and Verification
+  </footer>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
